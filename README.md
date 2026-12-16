@@ -82,6 +82,7 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 | Can it publish a video for me? | **No.** Uploads are always private. You publish in YouTube Studio after checking. |
 | Can it upload the same mix twice by accident? | It stops if a video with the same title exists, and after one upload it writes `out/upload.json` and refuses to upload again. |
 | Can it overwrite or delete my original recording? | **No.** Every file it writes goes into the `out/` folder of the mix folder, and it refuses to write onto any input file. It never deletes anything. |
+| Can re-running replace my edits? | Generated audio and video are re-made each run (they can always be regenerated). Title, description and tags you edited by hand are kept as `*.bak` files before being replaced. |
 | Can it read my password? | **No.** Sign-in happens on Google's own page in your browser. |
 | Does it send data anywhere else? | **No.** The only network traffic is to Google's YouTube API. No analytics, no telemetry. |
 | What is the worst case if the token leaks? | Someone could upload **private** videos to your channel. They could not delete, edit or publish anything. Revoke it at https://myaccount.google.com/permissions. |

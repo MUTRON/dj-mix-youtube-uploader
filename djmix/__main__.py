@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 from . import audio, config, ffmpeg, texts, video, youtube
@@ -14,6 +15,15 @@ def load_tracks(folder: Path, mix: dict):
     return texts.parse_tracklist(folder / mix["tracklist"])
 
 
+def write_text_keeping_old(path, text):
+    """Write a text file. If a different version exists (you may have edited it by hand), keep it as <name>.<time>.bak."""
+    if path.exists() and path.read_text(encoding="utf-8") != text:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        path.rename(path.with_name(f"{path.name}.{stamp}.bak"))
+        print(f"kept your previous version: {path.name}.{stamp}.bak")
+    path.write_text(text, encoding="utf-8")
+
+
 def cmd_build(folder, mix, settings, _args):
     audio.build(folder, mix, settings)
 
@@ -23,9 +33,9 @@ def cmd_package(folder, mix, settings, args):
     out = folder / "out"
     out.mkdir(exist_ok=True)
     name = folder.resolve().name
-    (out / f"{name}_title.txt").write_text(title, encoding="utf-8")
-    (out / f"{name}_description.txt").write_text(description, encoding="utf-8")
-    (out / f"{name}_tags.txt").write_text(", ".join(tags), encoding="utf-8")
+    write_text_keeping_old(out / f"{name}_title.txt", title)
+    write_text_keeping_old(out / f"{name}_description.txt", description)
+    write_text_keeping_old(out / f"{name}_tags.txt", ", ".join(tags))
     print(f"title: {title}\n\n{description}\ntags: {', '.join(tags)}\n")
     if not args.text_only:
         video.build(folder, mix, settings, audio.load_report(folder, mix, settings))

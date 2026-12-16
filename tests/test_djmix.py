@@ -122,6 +122,19 @@ class SafetyTests(unittest.TestCase):
                 (out / "rec.mp3").write_bytes(b"x")
                 ffmpeg.run_ffmpeg(["-i", str(out / "rec.mp3"), str(out / "rec.mp3")])
 
+class KeepOldTextTests(unittest.TestCase):
+    def test_edited_text_is_kept_as_backup(self):
+        from djmix import __main__ as cli
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x_description.txt"
+            cli.write_text_keeping_old(f, "generated")
+            f.write_text("my edit", encoding="utf-8")
+            cli.write_text_keeping_old(f, "generated")
+            backups = list(Path(d).glob("x_description.txt.*.bak"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), "my edit")
+            self.assertEqual(f.read_text(encoding="utf-8"), "generated")
+
 
 if __name__ == "__main__":
     unittest.main()
