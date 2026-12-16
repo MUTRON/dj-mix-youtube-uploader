@@ -7,7 +7,7 @@ Explain things in plain words. Ask before installing anything or changing files 
 
 - **Never modify or delete the person's original recording.** All output goes to `out/` in the mix folder.
 - **Uploads are private.** Do not try to change the privacy status, and do not publish for them.
-- **Never delete or edit videos, and never ask for more Google permissions.** The tool deliberately holds only the
+- **Never delete or edit videos on YouTube, and never ask for more Google permissions.** The tool deliberately holds only the
   `youtube.upload` and `youtube.readonly` scopes, so it cannot delete. Do not add scopes (for example `youtube` or
   `youtube.force-ssl`), do not write code that calls delete/update, and do not work around a 403 "insufficient scopes"
   error. Tell the person to delete test uploads in YouTube Studio.

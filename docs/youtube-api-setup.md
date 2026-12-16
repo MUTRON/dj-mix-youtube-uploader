@@ -11,7 +11,7 @@ because you must click "Allow" in a browser. It takes about 10 minutes.
 5. Download the JSON and save it as `~/.config/djmix/client_secrets.json` (the path in `config.toml`).
 6. Run `python3 -m djmix auth`. A browser opens; sign in and allow. A token is saved to `~/.config/djmix/token.json`.
 
-The token is limited on purpose to two permissions (upload and read-only). It cannot delete or edit videos.
+The token is limited on purpose to two permissions (upload and read-only). It cannot delete or change videos on your YouTube channel.
 If you want to remove a test upload, use YouTube Studio.
 
 Both files are secrets. They are outside the repository and are listed in `.gitignore`. Never share or commit them.

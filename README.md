@@ -76,9 +76,11 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 
 - The original recording is never modified. Everything is written to `out/` inside the mix folder.
 - Uploads are always private. There is no option to change that.
-- **The tool cannot delete or edit your videos.** It asks Google for only two permissions: upload, and read-only access
-  (used to check for a same-title video and to confirm the privacy status). It has no permission to delete or modify
-  anything on your channel, so even a bug or a misbehaving agent cannot remove your videos. If you ever need to delete
-  a test upload, do it yourself in YouTube Studio.
+- **The Google permission this tool holds cannot delete or change videos on your YouTube channel.** It asks for only
+  two permissions: upload, and read-only access (used to check for a same-title video and to confirm the privacy
+  status). So even a bug or a misbehaving agent cannot remove or rewrite what is already on your channel through
+  this sign-in. This is about your YouTube account only: files on your computer are a separate matter, and an agent
+  with shell access could still edit them. That is why the original recording is protected by an explicit rule
+  (see `AGENTS.md`). To delete a test upload, use YouTube Studio yourself.
 - Your Google credentials stay outside the repository (`~/.config/djmix/`).
 - Run the tests: `python3 -m unittest discover -s tests -t .` (needs ffmpeg).
