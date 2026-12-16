@@ -3,6 +3,10 @@
 The upload needs permission from your Google account. This is the only part an AI agent cannot do for you,
 because you must click "Allow" in a browser. It takes about 10 minutes.
 
+**Before your first long mix:** by default YouTube accepts videos up to 15 minutes. For anything longer (a DJ mix),
+verify your YouTube account first (YouTube Help: https://support.google.com/youtube/answer/71673). Once verified, a single upload
+can be up to 256 GB or 12 hours, whichever is smaller.
+
 1. Open the [Google Cloud Console](https://console.cloud.google.com) and create a project (any name).
 2. "APIs & Services" -> "Library" -> enable **YouTube Data API v3**.
 3. "APIs & Services" -> "OAuth consent screen" -> set it up (External is fine).
