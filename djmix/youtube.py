@@ -45,7 +45,7 @@ def service(settings: dict):
             if not secrets.exists():
                 raise FileNotFoundError(f"{secrets} not found. Follow docs/youtube-api-setup.md.")
             creds = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0)
-        token.parent.mkdir(parents=True, exist_ok=True)
+        token.parent.mkdir(parents=True, exist_ok=True, mode=0o700)  # only you can open the folder
         fd = os.open(token, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # never readable by others, not even briefly
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(creds.to_json())

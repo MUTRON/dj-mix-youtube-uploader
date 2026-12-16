@@ -11,6 +11,8 @@ Explain things in plain words. Ask before installing anything or changing files 
   `youtube.upload` and `youtube.readonly` scopes, so it cannot delete. Do not add scopes (for example `youtube` or
   `youtube.force-ssl`), do not write code that calls delete/update, and do not work around a 403 "insufficient scopes"
   error. Tell the person to delete test uploads in YouTube Studio.
+- **Sign-in is the tool's job, not yours.** The tool itself saves `token.json` (mode 600). Do not ask the person to paste
+  a token, key or password into the chat, and do not read or write those files yourself.
 - **Never print, copy or commit** `client_secrets.json`, `token.json`, or `config.toml`.
 - Tell the person what you are about to do before each step that installs software or opens a browser.
 - If the target loudness cannot be reached, report the closest result and why. Do not force it.
