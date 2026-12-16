@@ -1,0 +1,96 @@
+"""Command line: python -m djmix {build,package,upload,run,auth} <mix folder>"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import audio, config, ffmpeg, texts, video, youtube
+
+
+def load_tracks(folder: Path, mix: dict):
+    if not mix.get("tracklist"):
+        return None
+    return texts.parse_tracklist(folder / mix["tracklist"])
+
+
+def cmd_build(folder, mix, settings, _args):
+    audio.build(folder, mix, settings)
+
+
+def cmd_package(folder, mix, settings, args):
+    title, description, tags = texts.build_texts(mix, settings, load_tracks(folder, mix))
+    out = folder / "out"
+    out.mkdir(exist_ok=True)
+    name = folder.resolve().name
+    (out / f"{name}_title.txt").write_text(title, encoding="utf-8")
+    (out / f"{name}_description.txt").write_text(description, encoding="utf-8")
+    (out / f"{name}_tags.txt").write_text(", ".join(tags), encoding="utf-8")
+    print(f"title: {title}\n\n{description}\ntags: {', '.join(tags)}\n")
+    if not args.text_only:
+        video.build(folder, mix, settings, audio.load_report(folder, mix, settings))
+
+
+def cmd_upload(folder, mix, settings, args):
+    name = folder.resolve().name
+    out = folder / "out"
+    if (out / "upload.json").exists():
+        sys.exit(f"stopped: this mix was already uploaded ({out / 'upload.json'})")
+    report = audio.load_report(folder, mix, settings)
+    mp4 = out / f"{name}_{report['target_lufs']:g}LUFS_youtube.mp4"
+    title = (out / f"{name}_title.txt").read_text(encoding="utf-8").strip()
+    description = (out / f"{name}_description.txt").read_text(encoding="utf-8")
+    tags = [t.strip() for t in (out / f"{name}_tags.txt").read_text(encoding="utf-8").split(",") if t.strip()]
+    texts.check_rules(title, description, tags, settings)
+    sound = ffmpeg.measure(mp4)
+    if sound["true_peak"] > report["true_peak_max"] or abs(sound["lufs"] - report["target_lufs"]) > audio.TOLERANCE:
+        sys.exit(f"stopped: the video's audio is outside the target {sound}")
+    client = youtube.service(settings)
+    same = youtube.find_same_title(client, title)
+    if same:
+        sys.exit(f"stopped: a video with the same title already exists ({same})")
+    print(f"checks passed: {mp4.name}, audio {sound}\ntitle: {title}\nprivacy: {youtube.PRIVACY} (fixed)")
+    if args.dry_run:
+        return
+    video_id = youtube.upload(client, mp4, title, description, tags)
+    youtube.record(folder, video_id, mp4, title, description, tags, sound)
+    item = client.videos().list(part="snippet,status", id=video_id).execute()["items"][0]
+    actual = item["status"]["privacyStatus"]
+    print(f"done: https://youtu.be/{video_id} (privacy now: {actual})")
+    if actual != youtube.PRIVACY:
+        sys.exit(f"WARNING: the video is not private ({actual}). Check YouTube Studio now.")
+
+
+def cmd_run(folder, mix, settings, args):
+    cmd_build(folder, mix, settings, args)
+    cmd_package(folder, mix, settings, args)
+    cmd_upload(folder, mix, settings, args)
+
+
+def cmd_auth(_folder, _mix, settings, _args):
+    youtube.service(settings)
+    print("authorised. The token was saved.")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="djmix", description=__doc__)
+    ap.add_argument("command", choices=["build", "package", "upload", "run", "auth"])
+    ap.add_argument("folder", nargs="?", type=Path, default=Path("."))
+    ap.add_argument("--config", type=Path, help="config.toml (default: ./config.toml, then ~/.config/djmix/config.toml)")
+    ap.add_argument("--dry-run", action="store_true", help="upload / run: do every check, but do not upload")
+    ap.add_argument("--text-only", action="store_true", help="package: write the texts only, no video")
+    args = ap.parse_args(argv)
+    settings = config.load_settings(args.config)
+    try:
+        if args.command == "auth":
+            return cmd_auth(None, None, settings, args)
+        folder = args.folder.resolve()
+        mix = config.load_mix(folder, settings)
+        {"build": cmd_build, "package": cmd_package, "upload": cmd_upload, "run": cmd_run}[args.command](
+            folder, mix, settings, args)
+    except (ValueError, FileNotFoundError, ffmpeg.ToolError) as e:
+        sys.exit(f"error: {e}")
+
+
+if __name__ == "__main__":
+    main()

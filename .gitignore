@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- dj-mix-youtube-uploader: never commit these ---
+config.toml
+client_secrets*.json
+token*.json
+*.pkl
+in/
+out/
+.DS_Store

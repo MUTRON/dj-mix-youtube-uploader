@@ -1,0 +1,24 @@
+# One mix = one folder:  my-mix/mix.toml, my-mix/in/raw.mp3, my-mix/cover.jpg, my-mix/tracklist.txt
+source = "in/raw.mp3"        # the raw recording; never modified
+start = "3:25"               # from the start of the recording
+end = "1:13:00"
+fade_in = 0                  # seconds; 0 = a cut (with a 5 ms anti-click fade)
+fade_out = 20
+image = "cover.jpg"          # still image for the YouTube video
+tracklist = "tracklist.txt"  # optional: "Artist - Title" per line, or a rekordbox history export (tab-separated)
+
+event = "Event Name"
+date = "2026-08-14"          # YYYY-MM-DD
+venue = "Venue Name"
+district = "District"
+city = "City"
+event_url = "https://example.com/event"
+genre = "Techno"
+genre_intro = "a late-night techno set"
+
+# Optional
+# target_lufs = -14          # override config.toml for this mix
+# compressor = true          # light compressor before the limiter, to reach louder targets
+# drop_tracks = [3, 7]       # track numbers to leave out of the description
+# eq = "highpass=f=30"       # any ffmpeg filter chain, applied to the whole recording
+# extra_tags = ["live set"]

@@ -1,0 +1,39 @@
+# Copy to config.toml (or ~/.config/djmix/config.toml) and edit. config.toml is git-ignored.
+# An agent following AGENTS.md fills this in by asking you questions.
+
+[channel]
+title_prefix = "My DJ Mix"           # every title must start with this
+title_template = "{prefix} ({date_dotted}) - {genre} @ {event}, {city}"
+ascii_only = false                    # true: refuse non-ASCII in title/description (for English-only channels)
+
+[description]
+# Placeholders: {prefix} {event} {date} {date_dotted} {date_long} {year} {venue} {district} {city}
+#               {event_url} {genre} {genre_intro} {tracklist} -- plus any other key you add to mix.toml
+template = """
+A mix from {event} - {genre_intro}.
+
+Recorded: {date_long} @ {venue}, {district}, {city}
+Event details: {event_url}
+
+----------------------
+
+{tracklist}
+"""
+footer = """
+Links
+https://example.com/
+"""
+timestamps = "zero"                   # "zero": every track at 00:00 (fix by ear after upload) | "none"
+
+[tags]
+template = ["{prefix}", "{genre}", "{genre} mix", "{genre} DJ mix", "DJ mix {year}", "{event}", "{district}"]
+
+[audio]
+target_lufs = -14.0                   # YouTube lowers louder audio (about -14 LUFS reference) and does not raise quiet audio
+true_peak = -1.0                      # dBTP ceiling
+mp3_bitrate = "320k"
+compressor = false                    # true: light compressor before the limiter (helps reach louder targets)
+
+[youtube]
+client_secrets = "~/.config/djmix/client_secrets.json"
+token = "~/.config/djmix/token.json"

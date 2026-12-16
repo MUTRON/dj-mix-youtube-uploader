@@ -1,0 +1,110 @@
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from djmix import audio, config, ffmpeg, texts, video
+
+SETTINGS = config.load_settings(None)
+
+
+class TextTests(unittest.TestCase):
+    MIX = {"event": "Test Night", "date": "2026-08-14", "venue": "Club X", "district": "Downtown",
+           "city": "Berlin", "event_url": "https://example.com/e", "genre": "Techno", "genre_intro": "a long techno set"}
+
+    def test_build_texts(self):
+        tracks = [texts.Track("A", "One"), texts.Track("B", "Two #3A", "Remix")]
+        title, description, tags = texts.build_texts(self.MIX, SETTINGS, tracks)
+        self.assertEqual(title, "DJ Mix (2026.08.14) - Techno @ Test Night, Berlin")
+        self.assertIn("01. 00:00 A - One", description)
+        self.assertIn("＃3A", description)  # '#' replaced, so YouTube does not make a hashtag
+        self.assertIn("Techno mix", tags)
+
+    def test_drop_tracks(self):
+        tracks = [texts.Track("A", "One"), texts.Track("B", "Two")]
+        _, description, _ = texts.build_texts({**self.MIX, "drop_tracks": [1]}, SETTINGS, tracks)
+        self.assertNotIn("A - One", description)
+        self.assertIn("01. 00:00 B - Two", description)
+        with self.assertRaises(ValueError):
+            texts.build_texts({**self.MIX, "drop_tracks": [5]}, SETTINGS, tracks)
+
+    def test_missing_field_is_an_error(self):
+        mix = dict(self.MIX)
+        del mix["venue"]
+        with self.assertRaises(ValueError):
+            texts.build_texts(mix, SETTINGS, None)
+
+    def test_rules(self):
+        with self.assertRaises(ValueError):
+            texts.check_rules("Other title", "x", [], SETTINGS)
+        with self.assertRaises(ValueError):
+            texts.check_rules("DJ Mix #1", "x", [], SETTINGS)
+        with self.assertRaises(ValueError):
+            texts.check_rules("DJ Mix", "#a #b #c #d", [], SETTINGS)
+
+    def test_japanese_rekordbox_headers(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "h.txt"
+            p.write_text("#\t\u30c8\u30e9\u30c3\u30af\u30bf\u30a4\u30c8\u30eb\t\u30a2\u30fc\u30c6\u30a3\u30b9\u30c8\n1\tSong\tBand\n", encoding="utf-8")
+            self.assertEqual([t.label for t in texts.parse_tracklist(p)], ["Band - Song"])
+
+    def test_plain_tracklist(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.txt"
+            p.write_text("A - One\nB - Two\n", encoding="utf-8")
+            self.assertEqual([t.label for t in texts.parse_tracklist(p)], ["A - One", "B - Two"])
+
+    def test_seconds(self):
+        self.assertEqual(audio.seconds("1:13:00"), 4380)
+        self.assertEqual(audio.seconds("3:25"), 205)
+
+
+def _have_ffmpeg():
+    try:
+        ffmpeg.find_tool("ffmpeg")
+        return True
+    except ffmpeg.ToolError:
+        return False
+
+
+@unittest.skipUnless(_have_ffmpeg(), "ffmpeg is not installed")
+class PipelineTests(unittest.TestCase):
+    def test_build_and_video_reach_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "mix1"
+            (folder / "in").mkdir(parents=True)
+            # 40 s of quiet noise with a tone: a stand-in for a quiet raw recording
+            subprocess.run([ffmpeg.find_tool("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i",
+                            "sine=frequency=220:duration=40,volume=-30dB", "-f", "lavfi", "-i",
+                            "anoisesrc=duration=40:amplitude=0.02", "-filter_complex", "amix=inputs=2",
+                            str(folder / "in" / "raw.wav")], check=True)
+            subprocess.run([ffmpeg.find_tool("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i",
+                            "color=c=navy:s=640x360:d=1", "-frames:v", "1", str(folder / "cover.png")], check=True)
+            (folder / "mix.toml").write_text(
+                'source = "in/raw.wav"\nstart = "0:02"\nend = "0:35"\nfade_in = 1\nfade_out = 2\nimage = "cover.png"\n',
+                encoding="utf-8")
+            mix = config.load_mix(folder, SETTINGS)
+            report = audio.build(folder, mix, SETTINGS)
+            self.assertTrue(report["ok"])
+            self.assertLessEqual(report["after_mp3"]["true_peak"], -1.0)
+            self.assertAlmostEqual(report["after_mp3"]["lufs"], -14.0, delta=0.25)
+            mp4 = video.build(folder, mix, SETTINGS, report)
+            self.assertTrue(mp4.exists())
+
+    def test_unreachable_target_report_matches_the_render(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "mix2"
+            (folder / "in").mkdir(parents=True)
+            subprocess.run([ffmpeg.find_tool("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i",
+                            "sine=frequency=220:duration=20,volume=-30dB", str(folder / "in" / "raw.wav")], check=True)
+            (folder / "mix.toml").write_text('source = "in/raw.wav"\nstart = "0:01"\nend = "0:18"\ntarget_lufs = -1\n',
+                                             encoding="utf-8")
+            mix = config.load_mix(folder, SETTINGS)
+            report = audio.build(folder, mix, SETTINGS)
+            self.assertFalse(report["ok"])
+            self.assertEqual(report["audio_filter"], audio.audio_filter(mix, report["gain_db"], report["ceiling_db"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
