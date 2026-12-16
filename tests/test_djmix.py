@@ -108,5 +108,20 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(report["audio_filter"], audio.audio_filter(mix, report["gain_db"], report["ceiling_db"]))
 
 
+class SafetyTests(unittest.TestCase):
+    def test_refuses_to_overwrite_input_or_write_outside_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "rec.mp3"
+            src.write_bytes(b"x")
+            for target in (src, Path(d) / "other.mp3"):
+                with self.assertRaises(ffmpeg.ToolError):
+                    ffmpeg.run_ffmpeg(["-i", str(src), str(target)])
+            out = Path(d) / "out"
+            out.mkdir()
+            with self.assertRaises(ffmpeg.ToolError):  # input inside out/ must not be overwritten either
+                (out / "rec.mp3").write_bytes(b"x")
+                ffmpeg.run_ffmpeg(["-i", str(out / "rec.mp3"), str(out / "rec.mp3")])
+
+
 if __name__ == "__main__":
     unittest.main()

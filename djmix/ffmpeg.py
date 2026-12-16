@@ -27,7 +27,17 @@ def find_tool(name: str) -> str:
 
 
 def run_ffmpeg(args: list[str]) -> str:
-    """Run ffmpeg and return its stderr (where the loudness summary is printed)."""
+    """Run ffmpeg and return its stderr (where the loudness summary is printed).
+
+    Safety: ffmpeg runs with -y (overwrite), so refuse to write anywhere but a folder named "out",
+    and never onto a file that is also an input. The original recording cannot be overwritten.
+    """
+    output = args[-1]
+    if output != "-":  # "-" with -f null writes nothing
+        inputs = {Path(args[i + 1]).resolve() for i, a in enumerate(args[:-1]) if a == "-i"}
+        target = Path(output).resolve()
+        if target in inputs or target.parent.name != "out":
+            raise ToolError(f"refusing to write {output}: output must be inside an 'out' folder and must not be an input")
     result = subprocess.run(
         [find_tool("ffmpeg"), "-hide_banner", "-nostats", "-y", *args],
         capture_output=True, text=True,

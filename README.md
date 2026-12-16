@@ -74,14 +74,22 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 
 ## Safety
 
-- The original recording is never modified. Everything is written to `out/` inside the mix folder.
-- Uploads are always private. There is no option to change that.
-- **The Google permission this tool holds cannot delete or change videos on your YouTube channel.** It asks for only
-  two permissions: upload, and read-only access (used to check for a same-title video and to confirm the privacy
-  status). So even a bug or a misbehaving agent cannot remove or rewrite what is already on your channel through
-  this sign-in. This is about your YouTube account only: files on your computer are a separate matter, and an agent
-  with shell access could still edit them. That is why the original recording is protected by an explicit rule
-  (see `AGENTS.md`). To delete a test upload, use YouTube Studio yourself.
+### What the tool can and cannot do
+
+| Question | Answer |
+|---|---|
+| Can it delete or change videos already on my YouTube channel? | **No.** The Google permission it holds is upload + read-only. Google itself rejects delete and edit requests. |
+| Can it publish a video for me? | **No.** Uploads are always private. You publish in YouTube Studio after checking. |
+| Can it upload the same mix twice by accident? | It stops if a video with the same title exists, and after one upload it writes `out/upload.json` and refuses to upload again. |
+| Can it overwrite or delete my original recording? | **No.** Every file it writes goes into the `out/` folder of the mix folder, and it refuses to write onto any input file. It never deletes anything. |
+| Can it read my password? | **No.** Sign-in happens on Google's own page in your browser. |
+| Does it send data anywhere else? | **No.** The only network traffic is to Google's YouTube API. No analytics, no telemetry. |
+| What is the worst case if the token leaks? | Someone could upload **private** videos to your channel. They could not delete, edit or publish anything. Revoke it at https://myaccount.google.com/permissions. |
+| What about the AI agent I run it with? | The agent has its own powers on your computer (this tool cannot limit them). `AGENTS.md` tells it what not to do, but that is a request, not a lock. Read what the agent asks before you approve it. |
+
+### Other notes
+
+- To delete a test upload, use YouTube Studio yourself: the tool has no permission to do it.
 - Your Google credentials stay outside the repository (`~/.config/djmix/`).
 - Run the tests: `python3 -m unittest discover -s tests -t .` (needs ffmpeg).
 
@@ -90,7 +98,9 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 - When you sign in (`python3 -m djmix auth`), Google shows its own consent page in your browser. **Your password never
   passes through this tool**, and you never paste a key or token into a chat.
 - The result is written by the tool's own code (`djmix/youtube.py`) to a single file, `~/.config/djmix/token.json`,
-  in plain JSON. The file is created readable and writable by you only (mode `600`), inside a folder only you can open (`700`).
+  in plain JSON. The file is created readable and writable by your user account only (mode `600`), inside a folder that other user accounts on the
+  same computer cannot open (`700`). This does not hide it from programs running as *you* (including an AI agent with shell
+  access). That is why the token is limited (see the table above) and why `AGENTS.md` forbids agents from reading it.
 - Nothing is sent anywhere except to Google's own API (to check for a same-title video, upload, and read back the
   privacy status). There is no other server, no analytics, and no telemetry. You can check this: the code is short
   and the only network libraries are Google's official client libraries.
