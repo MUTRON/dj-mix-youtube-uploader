@@ -77,7 +77,18 @@ def cmd_run(folder, mix, settings, args):
     cmd_upload(folder, mix, settings, args)
 
 
-def cmd_auth(_folder, _mix, settings, _args):
+def cmd_auth(_folder, _mix, settings, args):
+    if args.manual:  # step 1: print the address to open on any device
+        print("Open this address on any device, sign in and press Allow:\n")
+        print(youtube.manual_start(settings))
+        print("\nThe browser will then show a page that cannot be reached. That is expected.\n"
+              "Copy the whole address from the address bar (it starts with http://localhost:1/) and run:\n"
+              '  python3 -m djmix auth --code "<that address>"')
+        return
+    if args.code:  # step 2
+        youtube.manual_finish(settings, args.code)
+        print("authorised. The token was saved.")
+        return
     youtube.service(settings)
     print("authorised. The token was saved.")
 
@@ -88,6 +99,8 @@ def main(argv=None):
     ap.add_argument("folder", nargs="?", type=Path, default=Path("."))
     ap.add_argument("--config", type=Path, help="config.toml (default: ./config.toml, then ~/.config/djmix/config.toml)")
     ap.add_argument("--dry-run", action="store_true", help="upload / run: do every check, but do not upload")
+    ap.add_argument("--manual", action="store_true", help="auth: sign in without a browser on this machine (step 1: print the address)")
+    ap.add_argument("--code", help="auth: step 2 of --manual; the address the browser ended on")
     ap.add_argument("--text-only", action="store_true", help="package: write the texts only, no video")
     args = ap.parse_args(argv)
     settings = config.load_settings(args.config)

@@ -11,6 +11,21 @@ because you must click "Allow" in a browser. It takes about 10 minutes.
 5. Download the JSON and save it as `~/.config/djmix/client_secrets.json` (the path in `config.toml`).
 6. Run `python3 -m djmix auth`. A browser opens; sign in and allow. A token is saved to `~/.config/djmix/token.json`.
 
+## Signing in on a machine without a browser (an AI agent's cloud sandbox)
+
+If the tool runs somewhere you cannot see a browser, use the two-step sign-in. You do the click on your own phone or computer.
+
+1. Put `client_secrets.json` where the tool expects it (the path in `config.toml`).
+2. Run `python3 -m djmix auth --manual`. It prints an address.
+3. Open that address on any device, sign in to Google and press **Allow**.
+4. The browser then shows a page that cannot be reached (`localhost:1`). **That is expected.** Copy the **whole address** from the address bar.
+5. Run `python3 -m djmix auth --code "<that address>"`. The token is saved.
+
+The address you copy contains a one-time code. It is useless on its own: it works once, within minutes, only together with the
+private file the first step wrote (`pending_auth.json`, deleted afterwards). It is not the token. Do not post it publicly.
+When you no longer use the tool, remove its access at https://myaccount.google.com/permissions.
+
+
 The token is limited on purpose to two permissions (upload and read-only). It cannot delete or change videos on your YouTube channel.
 If you want to remove a test upload, use YouTube Studio.
 

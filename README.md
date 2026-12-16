@@ -87,6 +87,7 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 | Can it upload the same mix twice by accident? | It stops if a video with the same title exists, and after one upload it writes `out/upload.json` and refuses to upload again. |
 | Can it overwrite or delete my original recording? | **No.** Every file it writes goes into the `out/` folder of the mix folder, and it refuses to write onto any input file. It never deletes anything. |
 | Can re-running replace my edits? | Generated audio and video are re-made each run (they can always be regenerated). Title, description and tags you edited by hand are kept as `*.bak` files before being replaced. |
+| Where is my sign-in stored if I use a cloud AI agent? | In that agent's cloud machine, not on your computer. The token is limited as above (upload + read-only), and you can remove its access at any time at https://myaccount.google.com/permissions. |
 | Can it read my password? | **No.** Sign-in happens on Google's own page in your browser. |
 | Does it send data anywhere else? | **No.** The only network traffic is to Google's YouTube API. No analytics, no telemetry. |
 | What is the worst case if the token leaks? | Someone could upload **private** videos to your channel. They could not delete, edit or publish anything. Revoke it at https://myaccount.google.com/permissions. |
@@ -101,7 +102,9 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 ### How your Google sign-in is stored
 
 - When you sign in (`python3 -m djmix auth`), Google shows its own consent page in your browser. **Your password never
-  passes through this tool**, and you never paste a key or token into a chat.
+  passes through this tool**, and you never paste a key or token into a chat. (Signing in on a machine without a browser, for example an
+  AI agent's cloud sandbox, has a two-step variant in which you paste back one address containing a one-time code; see
+  `docs/youtube-api-setup.md`.)
 - The result is written by the tool's own code (`djmix/youtube.py`) to a single file, `~/.config/djmix/token.json`,
   in plain JSON. The file is created readable and writable by your user account only (mode `600`), inside a folder that other user accounts on the
   same computer cannot open (`700`). This does not hide it from programs running as *you* (including an AI agent with shell

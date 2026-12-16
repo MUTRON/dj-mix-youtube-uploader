@@ -22,6 +22,55 @@ def _paths(settings: dict) -> tuple[Path, Path]:
     return Path(cfg["client_secrets"]).expanduser(), Path(cfg["token"]).expanduser()
 
 
+REDIRECT = "http://localhost:1/"  # manual sign-in: nothing listens here; the browser shows "can't connect" and the address bar holds the code
+
+
+def _write_private(path: Path, text: str) -> None:
+    """Write a secret file: folder 700, file 600 (never readable by other users, not even briefly)."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    path.chmod(0o600)
+
+
+def _pending(settings: dict) -> Path:
+    return _paths(settings)[1].with_name("pending_auth.json")
+
+
+def manual_start(settings: dict) -> str:
+    """Step 1 of a sign-in for a machine without a browser (for example an AI agent's cloud sandbox).
+    Returns the address the person opens on any device. The one-time state is kept in a private file."""
+    from google_auth_oauthlib.flow import Flow
+
+    secrets, _ = _paths(settings)
+    if not secrets.exists():
+        raise FileNotFoundError(f"{secrets} not found. Follow docs/youtube-api-setup.md.")
+    flow = Flow.from_client_secrets_file(str(secrets), SCOPES, redirect_uri=REDIRECT)
+    url, state = flow.authorization_url(access_type="offline", prompt="consent")
+    _write_private(_pending(settings), json.dumps({"state": state, "code_verifier": flow.code_verifier}))
+    return url
+
+
+def manual_finish(settings: dict, redirected_url: str) -> None:
+    """Step 2: the person pastes the address the browser ended on (it starts with http://localhost:1/)."""
+    from google_auth_oauthlib.flow import Flow
+
+    if not redirected_url.startswith(REDIRECT):
+        raise ValueError(f"paste the whole address the browser ended on; it starts with {REDIRECT}")
+    pending = _pending(settings)
+    if not pending.exists():
+        raise FileNotFoundError("no sign-in is waiting. Run `auth --manual` first.")
+    saved = json.loads(pending.read_text(encoding="utf-8"))
+    secrets, token = _paths(settings)
+    flow = Flow.from_client_secrets_file(str(secrets), SCOPES, redirect_uri=REDIRECT, state=saved["state"])
+    flow.code_verifier = saved["code_verifier"]
+    os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")  # the redirect is http://localhost; the code never travels over a network
+    flow.fetch_token(authorization_response=redirected_url)
+    _write_private(token, flow.credentials.to_json())
+    pending.unlink()
+
+
 def service(settings: dict):
     """Authorised YouTube client. The first call opens a browser for consent; the token is stored as JSON."""
     from google.auth.exceptions import RefreshError
@@ -44,12 +93,8 @@ def service(settings: dict):
         if not refreshed:
             if not secrets.exists():
                 raise FileNotFoundError(f"{secrets} not found. Follow docs/youtube-api-setup.md.")
-            creds = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0)
-        token.parent.mkdir(parents=True, exist_ok=True, mode=0o700)  # only you can open the folder
-        fd = os.open(token, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # never readable by others, not even briefly
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(creds.to_json())
-        token.chmod(0o600)
+            creds = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0, timeout_seconds=300)
+        _write_private(token, creds.to_json())
     return build("youtube", "v3", credentials=creds)
 
 

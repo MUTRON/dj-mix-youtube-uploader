@@ -50,8 +50,16 @@ Write the answers to `config.toml` in this folder. Show it to the person.
 
 ## 3. Google sign-in (the person does this)
 
-Open `docs/youtube-api-setup.md` and guide them through it step by step. The browser consent screen needs their click.
-Then run `python3 -m djmix auth`.
+Open `docs/youtube-api-setup.md` and guide them through it step by step. The consent screen needs their click.
+
+- **On the person's own computer (a browser is available):** `python3 -m djmix auth`.
+- **In a sandbox or cloud machine without a browser:** use the two-step sign-in in the same document:
+  `python3 -m djmix auth --manual` prints an address; the person opens it on their phone or computer, presses Allow, and
+  pastes back the address the browser ended on (the "cannot be reached" page is expected); then
+  `python3 -m djmix auth --code "<pasted address>"`. That pasted address holds a one-time code, not a token; it is the only
+  thing they paste into the chat. Never ask for `client_secrets.json` contents or a token in text.
+- Tell the person that in a cloud sandbox the sign-in is stored in that sandbox, and how to remove access afterwards
+  (https://myaccount.google.com/permissions).
 
 ## 4. First test
 

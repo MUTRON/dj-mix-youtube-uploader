@@ -164,6 +164,28 @@ class Muse02Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             video.image_filter({"image_fit": "stretch"})
 
+class ManualAuthTests(unittest.TestCase):
+    def test_manual_sign_in_steps(self):
+        import json as _json
+        from djmix import youtube
+        with tempfile.TemporaryDirectory() as d:
+            secrets = Path(d) / "client_secrets.json"
+            secrets.write_text(_json.dumps({"installed": {
+                "client_id": "x.apps.googleusercontent.com", "client_secret": "s", "project_id": "p",
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token", "redirect_uris": ["http://localhost"]}}))
+            settings = copy.deepcopy(config.DEFAULTS)
+            settings["youtube"] = {"client_secrets": str(secrets), "token": str(Path(d) / "sub" / "token.json")}
+            url = youtube.manual_start(settings)
+            self.assertIn("accounts.google.com", url)
+            self.assertIn("code_challenge", url)  # PKCE
+            pending = Path(d) / "sub" / "pending_auth.json"
+            self.assertEqual(pending.stat().st_mode & 0o777, 0o600)
+            self.assertEqual((Path(d) / "sub").stat().st_mode & 0o777, 0o700)
+            with self.assertRaises(ValueError):  # not the address the browser ended on
+                youtube.manual_finish(settings, "https://example.com/?code=abc")
+            self.assertTrue(pending.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
