@@ -186,6 +186,68 @@ class ManualAuthTests(unittest.TestCase):
                 youtube.manual_finish(settings, "https://example.com/?code=abc")
             self.assertTrue(pending.exists())
 
+class ProxyAndPasteTests(unittest.TestCase):
+    def test_requests_transport_returns_httplib2_shape(self):
+        import http.server
+        import threading
+        from djmix import youtube
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(n)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            class FakeCreds:  # AuthorizedSession only needs these
+                token = "t"; valid = True; expired = False
+                def before_request(self, request, method, url, headers):
+                    headers["authorization"] = "Bearer t"
+                def refresh(self, request):
+                    pass
+            http_obj = youtube._RequestsHttp(FakeCreds())
+            info, content = http_obj.request(f"http://127.0.0.1:{server.server_port}/x", "POST", body=b"hello",
+                                             headers={"content-type": "text/plain"})
+            self.assertEqual(info.status, 200)
+            self.assertEqual(content, b"hello")
+            self.assertEqual(info["content-type"], "application/json")
+        finally:
+            server.shutdown()
+
+    def test_proxy_switch(self):
+        import os
+        from djmix import youtube
+        keep = {k: os.environ.pop(k, None) for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")}
+        try:
+            self.assertFalse(youtube._behind_proxy())
+            os.environ["HTTPS_PROXY"] = "http://proxy.invalid:1"
+            self.assertTrue(youtube._behind_proxy())
+        finally:
+            os.environ.pop("HTTPS_PROXY", None)
+            for k, v in keep.items():
+                if v is not None:
+                    os.environ[k] = v
+
+    def test_title_error_is_helpful_and_blank_description_has_no_leading_blank_line(self):
+        settings = copy.deepcopy(config.DEFAULTS)
+        settings["description"]["footer"] = "Links\nhttps://example.com"
+        with self.assertRaises(ValueError) as ctx:
+            texts.build_texts({"event": "", "date": ""}, settings, None)
+        self.assertIn("title_template", str(ctx.exception))
+        settings["channel"]["title_template"] = "{prefix}"
+        _, description, _ = texts.build_texts({"event": "", "date": "", "genre_intro": "", "venue": "",
+                                               "district": "", "city": "", "event_url": "", "genre": ""}, settings, None)
+        self.assertTrue(description.startswith("Links"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,9 @@ Explain things in plain words. Ask before installing anything or changing files 
   - Check what `brew install` would do first: it can upgrade existing packages.
   - Linux: the distribution's `ffmpeg` package. Windows: https://ffmpeg.org/download.html (untested).
 - Python packages: `python3 -m pip install -r requirements.txt` (use a virtual environment if pip refuses system-wide installs).
+  If pip refuses to install system-wide, create a virtual environment in this folder (`python3 -m venv .venv`, then
+  `.venv/bin/python -m pip install -r requirements.txt`) and **run every later command as `.venv/bin/python -m djmix ...`**
+  instead of `python3 -m djmix ...`.
   They are needed **only for Google sign-in and upload**. `build` and `package` work without them, so for a trial without
   signing in you can skip this step.
 
@@ -58,6 +61,9 @@ Open `docs/youtube-api-setup.md` and guide them through it step by step. The con
   pastes back the address the browser ended on (the "cannot be reached" page is expected); then
   `python3 -m djmix auth --code "<pasted address>"`. That pasted address holds a one-time code, not a token; it is the only
   thing they paste into the chat. Never ask for `client_secrets.json` contents or a token in text.
+- **Give the sign-in address as a bare URL on a line of its own**, not as a labelled link: a person on a phone must be able to
+  copy it. The address they paste back may start with `localhost:1/` (a phone drops the `http://`): the tool accepts that.
+- Behind a proxy (typical in cloud sandboxes) the tool switches to a proxy-friendly transport by itself; nothing to do.
 - Tell the person that in a cloud sandbox the sign-in is stored in that sandbox, and how to remove access afterwards
   (https://myaccount.google.com/permissions).
 
@@ -71,6 +77,8 @@ Ask for a short audio file (a few minutes is enough) and a cover image. Create a
 - **Check the cover image.** If it is not 16:9, tell the person and ask: keep the whole image with black bars
   (`image_fit = "pad"`, the default), or fill the frame and cut the edges (`"crop"`).
 - **Event details** (`event`, `date`, `venue`, `district`, `city`, `genre`, `genre_intro`, `event_url`): ask for each one.
+  **The date is needed for the title** (`2026-08-29` form). Ask for it first; if the person really does not know it, offer to
+  change `channel.title_template` in `config.toml` to `{prefix}` (the title is then just the prefix).
   **Never guess them**, not even from the cover image: a wrong guess ends up in a public description. If the person does
   not know one, leave it empty (`""`). A description line whose value is empty is left out; tell them which line that was.
   `genre_intro` is a short phrase that continues "A mix from <event> - ", for example `a techno set`.

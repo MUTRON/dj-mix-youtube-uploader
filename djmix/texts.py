@@ -121,11 +121,15 @@ def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[
             raise ValueError("drop_tracks has a number outside the tracklist")
         tracks = [t for i, t in enumerate(tracks, 1) if i not in drop]
     values = fields(mix, settings, tracks)
-    title = render(settings["channel"]["title_template"], values).strip()
+    try:
+        title = render(settings["channel"]["title_template"], values).strip()
+    except ValueError as e:
+        raise ValueError(f"{e}. The title needs it: set it in mix.toml (a date is written date = \"YYYY-MM-DD\"), "
+                         "or change channel.title_template in config.toml (for example to \"{prefix}\").") from None
     description = render_description(settings["description"]["template"], values) + "\n"
     footer = settings["description"]["footer"].strip()
     if footer:
-        description += "\n" + footer + "\n"
+        description = (description + "\n" if description.strip() else "") + footer + "\n"
     tags = []
     for template in settings["tags"]["template"] + list(mix.get("extra_tags", [])):
         try:

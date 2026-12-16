@@ -56,6 +56,9 @@ def manual_finish(settings: dict, redirected_url: str) -> None:
     """Step 2: the person pastes the address the browser ended on (it starts with http://localhost:1/)."""
     from google_auth_oauthlib.flow import Flow
 
+    redirected_url = redirected_url.strip().strip('"\'')
+    if redirected_url.startswith("localhost:1/"):  # a phone copies the address without the http://
+        redirected_url = "http://" + redirected_url
     if not redirected_url.startswith(REDIRECT):
         raise ValueError(f"paste the whole address the browser ended on; it starts with {REDIRECT}")
     pending = _pending(settings)
@@ -69,6 +72,31 @@ def manual_finish(settings: dict, redirected_url: str) -> None:
     flow.fetch_token(authorization_response=redirected_url)
     _write_private(token, flow.credentials.to_json())
     pending.unlink()
+
+
+def _behind_proxy() -> bool:
+    keys = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")
+    return any(os.environ.get(k) for k in keys)
+
+
+class _RequestsHttp:
+    """Gives the Google client an httplib2-shaped `request()` that is served by `requests`.
+    httplib2 cannot talk through some proxies (for example in cloud sandboxes); `requests` reads the proxy settings."""
+
+    def __init__(self, creds):
+        from google.auth.transport.requests import AuthorizedSession
+        self.session = AuthorizedSession(creds)
+
+    def request(self, uri, method="GET", body=None, headers=None, redirections=5, connection_type=None):
+        import httplib2
+        reply = self.session.request(method, uri, data=body, headers=headers, timeout=600)
+        info = httplib2.Response({**reply.headers, "status": str(reply.status_code), "reason": reply.reason or ""})
+        return info, reply.content
+
+
+def _client_args(creds) -> dict:
+    """Normal machines: the library's default. Behind a proxy: the `requests`-based transport."""
+    return {"http": _RequestsHttp(creds)} if _behind_proxy() else {"credentials": creds}
 
 
 def service(settings: dict):
@@ -95,7 +123,7 @@ def service(settings: dict):
                 raise FileNotFoundError(f"{secrets} not found. Follow docs/youtube-api-setup.md.")
             creds = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0, timeout_seconds=300)
         _write_private(token, creds.to_json())
-    return build("youtube", "v3", credentials=creds)
+    return build("youtube", "v3", **_client_args(creds))
 
 
 def find_same_title(youtube, title: str) -> str | None:
