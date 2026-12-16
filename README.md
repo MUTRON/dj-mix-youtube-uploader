@@ -103,7 +103,8 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 
 - When you sign in (`python3 -m djmix auth`), Google shows its own consent page in your browser. **Your password never
   passes through this tool**, and you never paste a key or token into a chat. (Signing in on a machine without a browser, for example an
-  AI agent's cloud sandbox, has a two-step variant in which you paste back one address containing a one-time code; see
+  AI agent's cloud sandbox, has a two-step variant in which you paste back one address. It is not a token: it holds a one-time code that works once
+  and expires within minutes, and is useless without a private file the first step wrote on that machine; see
   `docs/youtube-api-setup.md`.)
 - The result is written by the tool's own code (`djmix/youtube.py`) to a single file, `~/.config/djmix/token.json`,
   in plain JSON. The file is created readable and writable by your user account only (mode `600`), inside a folder that other user accounts on the

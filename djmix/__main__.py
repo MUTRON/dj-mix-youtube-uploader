@@ -82,6 +82,7 @@ def cmd_auth(_folder, _mix, settings, args):
         print("Open this address on any device, sign in and press Allow:\n")
         print(youtube.manual_start(settings))
         print("\nThe browser will then show a page that cannot be reached. That is expected.\n"
+              "What you paste back is NOT a token: it holds a one-time code that works once and expires within minutes.\n"
               "Copy the whole address from the address bar (it starts with http://localhost:1/) and run:\n"
               '  python3 -m djmix auth --code "<that address>"')
         return

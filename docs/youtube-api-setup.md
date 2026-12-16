@@ -25,6 +25,10 @@ The address you copy contains a one-time code. It is useless on its own: it work
 private file the first step wrote (`pending_auth.json`, deleted afterwards). It is not the token. Do not post it publicly.
 When you no longer use the tool, remove its access at https://myaccount.google.com/permissions.
 
+**Optional:** if the same Google OAuth client is also used by other tools of yours, create a second "Desktop app" client just for the
+cloud agent. Removing access on the permissions page applies to the whole app, so every tool using the same client would have to
+sign in again; deleting the separate client cuts only the cloud agent. If this client is used only by this tool, skip this.
+
 
 The token is limited on purpose to two permissions (upload and read-only). It cannot delete or change videos on your YouTube channel.
 If you want to remove a test upload, use YouTube Studio.
