@@ -72,19 +72,6 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
 **I do not review or answer pull requests, and I provide little to no support.**
 **Security reports are welcome:** see [SECURITY.md](SECURITY.md).
 
-### How your Google sign-in is stored
-
-- When you sign in (`python3 -m djmix auth`), Google shows its own consent page in your browser. **Your password never
-  passes through this tool**, and you never paste a key or token into a chat.
-- The result is written by the tool's own code (`djmix/youtube.py`) to a single file, `~/.config/djmix/token.json`,
-  in plain JSON. The file is created readable and writable by you only (mode `600`), inside a folder only you can open (`700`).
-- Nothing is sent anywhere except to Google's own API (to check for a same-title video, upload, and read back the
-  privacy status). There is no other server, no analytics, and no telemetry. You can check this: the code is short
-  and the only network libraries are Google's official client libraries.
-- The two secret files (`client_secrets.json`, `token.json`) and your `config.toml` live outside the repository and
-  are listed in `.gitignore`, so they cannot be committed by accident.
-- To revoke access at any time: delete `token.json`, and remove the app at https://myaccount.google.com/permissions.
-
 ## Safety
 
 - The original recording is never modified. Everything is written to `out/` inside the mix folder.
@@ -97,3 +84,16 @@ This is a personal tool, shared as is. Fork it and change it freely (MIT).
   (see `AGENTS.md`). To delete a test upload, use YouTube Studio yourself.
 - Your Google credentials stay outside the repository (`~/.config/djmix/`).
 - Run the tests: `python3 -m unittest discover -s tests -t .` (needs ffmpeg).
+
+### How your Google sign-in is stored
+
+- When you sign in (`python3 -m djmix auth`), Google shows its own consent page in your browser. **Your password never
+  passes through this tool**, and you never paste a key or token into a chat.
+- The result is written by the tool's own code (`djmix/youtube.py`) to a single file, `~/.config/djmix/token.json`,
+  in plain JSON. The file is created readable and writable by you only (mode `600`), inside a folder only you can open (`700`).
+- Nothing is sent anywhere except to Google's own API (to check for a same-title video, upload, and read back the
+  privacy status). There is no other server, no analytics, and no telemetry. You can check this: the code is short
+  and the only network libraries are Google's official client libraries.
+- The two secret files (`client_secrets.json`, `token.json`) and your `config.toml` live outside the repository and
+  are listed in `.gitignore`, so they cannot be committed by accident.
+- To revoke access at any time: delete `token.json`, and remove the app at https://myaccount.google.com/permissions.
