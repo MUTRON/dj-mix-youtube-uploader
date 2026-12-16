@@ -1,3 +1,4 @@
+import copy
 import json
 import subprocess
 import tempfile
@@ -6,7 +7,8 @@ from pathlib import Path
 
 from djmix import audio, config, ffmpeg, texts, video
 
-SETTINGS = config.load_settings(None)
+# Built-in defaults only: never read the real ~/.config/djmix/config.toml.
+SETTINGS = copy.deepcopy(config.DEFAULTS)
 
 
 class TextTests(unittest.TestCase):
