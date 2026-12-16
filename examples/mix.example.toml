@@ -1,18 +1,27 @@
 # One mix = one folder:  my-mix/mix.toml, my-mix/in/raw.mp3, my-mix/cover.jpg, my-mix/tracklist.txt
+#
+# Needed for `build`:     source
+# Needed for `package`:   image, plus every field the description template uses (see config.example.toml).
+#                         With the default template: event, date, venue, district, city, genre, genre_intro.
+#                         event_url may be "" (that line is then left out of the description).
+
 source = "in/raw.mp3"        # the raw recording; never modified
-start = "3:25"               # from the start of the recording
-end = "1:13:00"
-fade_in = 0                  # seconds; 0 = a cut (with a 5 ms anti-click fade)
-fade_out = 20
-image = "cover.jpg"          # still image for the YouTube video
-tracklist = "tracklist.txt"  # optional: "Artist - Title" per line, or a rekordbox history export (tab-separated)
+image = "cover.jpg"          # still image for the YouTube video (16:9, ideally 1280x720 or larger)
+# image_fit = "pad"          # "pad" (default): whole image, black bars if it is not 16:9 | "crop": fill the frame, cut the edges
+
+# Optional: leave out to use the whole recording
+# start = "3:25"             # from the start of the recording
+# end = "1:13:00"
+# fade_in = 0                # seconds; 0 = a cut (with a 5 ms anti-click fade)
+# fade_out = 20
+# tracklist = "tracklist.txt"  # "Artist - Title" per line, or a rekordbox history export. No file = no tracklist in the description
 
 event = "Event Name"
 date = "2026-08-14"          # YYYY-MM-DD
 venue = "Venue Name"
 district = "District"
 city = "City"
-event_url = "https://example.com/event"
+event_url = "https://example.com/event"   # "" is fine
 genre = "Techno"
 genre_intro = "a late-night techno set"
 

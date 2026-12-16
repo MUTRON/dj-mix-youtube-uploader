@@ -135,6 +135,35 @@ class KeepOldTextTests(unittest.TestCase):
             self.assertEqual(backups[0].read_text(encoding="utf-8"), "my edit")
             self.assertEqual(f.read_text(encoding="utf-8"), "generated")
 
+class Muse02Tests(unittest.TestCase):
+    """Things a first-time agent run stumbled on."""
+
+    def test_empty_fields_leave_no_empty_labels(self):
+        tpl = "About {event}.\nEvent details: {event_url}\n\n------\n\n{tracklist}\n"
+        text = texts.render_description(tpl, {"event": "X", "event_url": "", "tracklist": ""})
+        self.assertEqual(text, "About X.")
+        text = texts.render_description(tpl, {"event": "X", "event_url": "https://e", "tracklist": "01. A"})
+        self.assertIn("Event details: https://e", text)
+        self.assertTrue(text.endswith("01. A"))
+
+    @unittest.skipUnless(_have_ffmpeg(), "ffmpeg is not installed")
+    def test_start_and_end_are_optional(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            (folder / "in").mkdir()
+            subprocess.run([ffmpeg.find_tool("ffmpeg"), "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=440:d=3",
+                            str(folder / "in" / "raw.mp3")], check=True)
+            (folder / "mix.toml").write_text('source = "in/raw.mp3"\n', encoding="utf-8")
+            mix = config.load_mix(folder, SETTINGS)
+            self.assertEqual(mix["start"], "0")
+            self.assertAlmostEqual(float(mix["end"]), 3.0, delta=0.2)
+
+    def test_image_fit_filters(self):
+        self.assertIn("pad=", video.image_filter({}))
+        self.assertIn("crop=1280:720", video.image_filter({"image_fit": "crop"}))
+        with self.assertRaises(ValueError):
+            video.image_filter({"image_fit": "stretch"})
+
 
 if __name__ == "__main__":
     unittest.main()

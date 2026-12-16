@@ -27,16 +27,24 @@ Explain things in plain words. Ask before installing anything or changing files 
   - Check what `brew install` would do first: it can upgrade existing packages.
   - Linux: the distribution's `ffmpeg` package. Windows: https://ffmpeg.org/download.html (untested).
 - Python packages: `python3 -m pip install -r requirements.txt` (use a virtual environment if pip refuses system-wide installs).
+  They are needed **only for Google sign-in and upload**. `build` and `package` work without them, so for a trial without
+  signing in you can skip this step.
 
 ## 2. Ask the person (one question at a time) and write `config.toml`
 
-Start from `config.example.toml`. Ask:
+Start from `config.example.toml`. The person may know nothing about YouTube or audio: use plain words, say *why* you ask,
+and offer a default. **Never suggest the author's own links, profile or name** (this repository's README is about its
+author, not about the person you are helping). Ask:
 
-1. What should every title start with? (`channel.title_prefix`, e.g. their DJ name + "DJ Mix")
-2. Should the title and description be English only? (`channel.ascii_only`)
-3. What should the description say below the details? Links, mailing list, etc. (`description.footer`)
-4. Should the tracklist show times? (`description.timestamps`: `zero` writes 00:00 for every track so they can fix it by ear after upload; `none`)
-5. Target loudness: use `-14` unless they ask for louder. Explain in one sentence that YouTube lowers louder audio and does not raise quiet audio.
+1. "What should every video title start with?" (`channel.title_prefix`, e.g. their DJ name + "DJ Mix")
+2. "Should the title and description be English only?" (`channel.ascii_only`)
+3. "Do you want links at the bottom of every description (your website, social media, mailing list)? Tell me the
+   addresses, or say no." (`description.footer`; empty is fine)
+4. **Only if they have a tracklist file** (ask "Do you have a tracklist for this mix, as a text file?"): "Should it show
+   times? I can write 00:00 for every track, and you fix them by ear after the upload." (`description.timestamps`:
+   `zero` or `none`). If they have no tracklist, skip this question: the description simply has no tracklist section.
+5. Do not ask about loudness. Say: "I'll set the volume to -14 LUFS, the level that is generally considered best for
+   YouTube. Tell me if you want a different value." (`audio.target_lufs`, default -14)
 
 Write the answers to `config.toml` in this folder. Show it to the person.
 
@@ -47,9 +55,14 @@ Then run `python3 -m djmix auth`.
 
 ## 4. First test
 
-Ask for a short audio file (a few minutes is enough) and a cover image. Create a mix folder from `examples/mix.example.toml`.
-Run `python3 -m djmix build <folder>` and report the printed before/after numbers.
-Then `python3 -m djmix run <folder> --dry-run`. Only after the person agrees, run without `--dry-run`.
+Ask for a short audio file (a few minutes is enough) and a cover image. Create a mix folder from `examples/mix.example.toml`
+(only `source` and `image` are really needed; see the comments in that file).
+
+- **Without signing in:** `python3 -m djmix build <folder>`, then `python3 -m djmix package <folder>`. Report the printed
+  before/after loudness numbers and show the title and description.
+- **After signing in (section 3):** `python3 -m djmix run <folder> --dry-run`. It does everything except the upload, but it
+  does contact Google (sign-in and a same-title check), so it needs section 3 first. Only after the person agrees,
+  run without `--dry-run`.
 
 ## 5. Every later mix
 

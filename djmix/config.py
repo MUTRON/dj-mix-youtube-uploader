@@ -61,15 +61,18 @@ def load_settings(path: Path | None) -> dict:
 
 
 def load_mix(folder: Path, settings: dict) -> dict:
-    """<folder>/mix.toml. Required: source, start, end. Audio settings from config.toml fill in what mix.toml omits."""
+    """<folder>/mix.toml. Required: source. Optional: start (default: beginning), end (default: end of the recording). Audio settings from config.toml fill in what mix.toml omits."""
     file = folder / "mix.toml"
     if not file.exists():
         raise FileNotFoundError(f"{file} not found (see examples/mix.example.toml)")
     with open(file, "rb") as f:
         mix = tomllib.load(f)
-    for key in ("source", "start", "end"):
-        if key not in mix:
-            raise ValueError(f"mix.toml is missing '{key}'")
+    if "source" not in mix:
+        raise ValueError("mix.toml is missing 'source'")
+    mix.setdefault("start", "0")  # optional: from the beginning of the recording
+    if "end" not in mix:  # optional: to the end of the recording
+        from . import ffmpeg
+        mix["end"] = f"{ffmpeg.duration(folder / mix['source']):.3f}"
     for key in ("target_lufs", "true_peak", "compressor"):
         mix.setdefault(key, settings["audio"][key])
     return mix

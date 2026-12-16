@@ -14,6 +14,17 @@ def audio_encoder() -> str:
     return "aac_at" if ffmpeg.has_encoder("aac_at") else "aac"
 
 
+def image_filter(mix: dict) -> str:
+    """16:9 (1280x720). image_fit = "pad" (default): whole image with black bars; "crop": fill the frame, cut the edges."""
+    fit = mix.get("image_fit", "pad")
+    if fit == "crop":
+        return "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,scale=out_range=tv,format=yuv420p"
+    if fit == "pad":
+        return ("scale=1280:720:force_original_aspect_ratio=decrease,"
+                "pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,scale=out_range=tv,format=yuv420p")
+    raise ValueError('image_fit must be "pad" or "crop"')
+
+
 def build(folder: Path, mix: dict, settings: dict, report: dict) -> Path:
     """Apply the same audio chain as `build` straight to the raw recording (no re-encoding of the mp3),
     then measure the video's audio. If the AAC encoder moved it out of range (the built-in `aac` can add
@@ -30,8 +41,7 @@ def build(folder: Path, mix: dict, settings: dict, report: dict) -> Path:
         ffmpeg.run_ffmpeg([
             "-loop", "1", "-i", str(folder / mix["image"]), "-i", str(folder / mix["source"]),
             "-map", "0:v", "-map", "1:a",
-            "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,"
-                   "pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,scale=out_range=tv,format=yuv420p",
+            "-vf", image_filter(mix),
             "-af", audio.audio_filter(mix, gain, ceiling),
             "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "23", "-pix_fmt", "yuv420p",
             "-c:a", audio_encoder(), "-b:a", "320k", "-movflags", "+faststart",

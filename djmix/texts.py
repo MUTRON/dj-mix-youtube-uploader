@@ -97,6 +97,23 @@ def render(template: str, values: dict) -> str:
         raise ValueError(f"template uses {{{e.args[0]}}}, which is not set in mix.toml (or is not a known field)") from None
 
 
+def render_description(template: str, values: dict) -> str:
+    """Render the description. A line whose placeholder is empty (for example no event_url, no tracklist) is left out,
+    and a separator line left with nothing after it is removed, so no empty labels remain."""
+    kept = []
+    for line in template.splitlines():
+        names = [n for _, n, _, _ in string.Formatter().parse(line) if n]
+        if any(n in values and not str(values[n]).strip() for n in names):
+            continue
+        kept.append(line)
+    text = render("\n".join(kept), values)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip("\n")
+    lines = text.split("\n")
+    while lines and (not lines[-1].strip() or set(lines[-1].strip()) <= {"-"}):
+        lines.pop()
+    return "\n".join(lines)
+
+
 def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[str, str, list[str]]:
     if tracks and mix.get("drop_tracks"):
         drop = set(mix["drop_tracks"])  # 1-based track numbers to leave out of the description
@@ -105,7 +122,7 @@ def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[
         tracks = [t for i, t in enumerate(tracks, 1) if i not in drop]
     values = fields(mix, settings, tracks)
     title = render(settings["channel"]["title_template"], values).strip()
-    description = render(settings["description"]["template"], values).rstrip() + "\n"
+    description = render_description(settings["description"]["template"], values) + "\n"
     footer = settings["description"]["footer"].strip()
     if footer:
         description += "\n" + footer + "\n"
