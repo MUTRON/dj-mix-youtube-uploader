@@ -58,8 +58,17 @@ Then run `python3 -m djmix auth`.
 Ask for a short audio file (a few minutes is enough) and a cover image. Create a mix folder from `examples/mix.example.toml`
 (only `source` and `image` are really needed; see the comments in that file).
 
-- **Without signing in:** `python3 -m djmix build <folder>`, then `python3 -m djmix package <folder>`. Report the printed
-  before/after loudness numbers and show the title and description.
+- **`build` needs only the recording.** Run it first, even before the event details are known:
+  `python3 -m djmix build <folder>`. Report the printed before/after loudness numbers.
+- **Check the cover image.** If it is not 16:9, tell the person and ask: keep the whole image with black bars
+  (`image_fit = "pad"`, the default), or fill the frame and cut the edges (`"crop"`).
+- **Event details** (`event`, `date`, `venue`, `district`, `city`, `genre`, `genre_intro`, `event_url`): ask for each one.
+  **Never guess them**, not even from the cover image: a wrong guess ends up in a public description. If the person does
+  not know one, leave it empty (`""`). A description line whose value is empty is left out; tell them which line that was.
+  `genre_intro` is a short phrase that continues "A mix from <event> - ", for example `a techno set`.
+- **Tracklist later:** if they have none yet, skip it. When they have one, add `tracklist = "tracklist.txt"` to `mix.toml`
+  and run `package` again; the timestamps setting does not need to change.
+- **Without signing in:** `python3 -m djmix package <folder>`. Show the title and description.
 - **After signing in (section 3):** `python3 -m djmix run <folder> --dry-run`. It does everything except the upload, but it
   does contact Google (sign-in and a same-title check), so it needs section 3 first. Only after the person agrees,
   run without `--dry-run`.

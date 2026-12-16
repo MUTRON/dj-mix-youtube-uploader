@@ -23,7 +23,7 @@ district = "District"
 city = "City"
 event_url = "https://example.com/event"   # "" is fine
 genre = "Techno"
-genre_intro = "a late-night techno set"
+genre_intro = "a late-night techno set"   # a short phrase that continues "A mix from <event> - "
 
 # Optional
 # target_lufs = -14          # override config.toml for this mix
