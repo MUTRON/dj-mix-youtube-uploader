@@ -65,7 +65,7 @@ python3 -m djmix run my-mix --dry-run
 |---|---|
 | macOS (Intel and Apple silicon) | **Works.** This is the author's environment |
 | Linux (Ubuntu, Python 3.12.3, ffmpeg 8.1.2) | **Worked** in one trial (2026-12-16): `build` and `package` ran in the cloud sandbox of the AI agent Muse (app version 17.2, build 1140777282). Google sign-in was not tried there |
-| Cloud AI agent, phone app (Muse) | **Worked end to end** (2026-12-16): sign-in with the two-step method, then a private upload. It needed one fix for the sandbox's proxy; that fix is now built in (switched on only when a proxy is configured) but has not been re-tested on Muse yet. The agent asked permission for each action (always / once / deny) |
+| Cloud AI agent, phone app (Muse) | **Worked end to end** (2026-12-17): sign-in with the two-step method, then a private upload, with the code exactly as published (the sandbox's proxy is handled by the tool). The saved sign-in was still there in a new conversation. The agent asked permission for each action (always / once / deny) and showed which site it wanted to reach |
 | Windows | Written to work (no macOS-only calls without a fallback), **not tested and not guaranteed** |
 
 **How long it takes** depends on your computer. In that cloud sandbox, a 30-second clip took about 43 seconds to turn into a video,
