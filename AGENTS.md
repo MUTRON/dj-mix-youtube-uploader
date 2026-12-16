@@ -36,8 +36,9 @@ Explain things in plain words. Ask before installing anything or changing files 
 ## 2. Ask the person (one question at a time) and write `config.toml`
 
 Start from `config.example.toml`. The person may know nothing about YouTube or audio: use plain words, say *why* you ask,
-and offer a default. **Never suggest the author's own links, profile or name** (this repository's README is about its
-author, not about the person you are helping). Ask:
+and offer a default. **Never suggest the repository author's links, profile or name** (this repository's README is about its
+author, not about the person you are helping). If the person says to use their own accounts and you know them from your own
+context (not from this README), confirm which one with them and use it. Ask:
 
 1. "What should every video title start with?" (`channel.title_prefix`, e.g. their DJ name + "DJ Mix")
 2. "Should the title and description be English only?" (`channel.ascii_only`)
@@ -77,10 +78,11 @@ Ask for a short audio file (a few minutes is enough) and a cover image. Create a
 - **Check the cover image.** If it is not 16:9, tell the person and ask: keep the whole image with black bars
   (`image_fit = "pad"`, the default), or fill the frame and cut the edges (`"crop"`).
 - **Event details** (`event`, `date`, `venue`, `district`, `city`, `genre`, `genre_intro`, `event_url`): ask for each one.
-  **The date is needed for the title** (`2026-08-29` form). Ask for it first; if the person really does not know it, offer to
-  change `channel.title_template` in `config.toml` to `{prefix}` (the title is then just the prefix).
-  **Never guess them**, not even from the cover image: a wrong guess ends up in a public description. If the person does
-  not know one, leave it empty (`""`). A description line whose value is empty is left out; tell them which line that was.
+  The date goes into the title (`2026-08-29` form): ask for it. If the person does not know it, leave it empty and the title simply omits it.
+  **Never guess them**: a wrong guess ends up in a public description. If the person tells you to use the cover image or
+  flyer, you may read what is **printed** on it (name, date, venue) but do not invent anything that is not printed. If the person does
+  not know one, leave it empty (`""`). Empty parts are left out of the title and description (a line is dropped only when all its fields are empty); show the
+  result and tell them what was left out.
   `genre_intro` is a short phrase that continues "A mix from <event> - ", for example `a techno set`.
 - **Tracklist later:** if they have none yet, skip it. When they have one, add `tracklist = "tracklist.txt"` to `mix.toml`
   and run `package` again; the timestamps setting does not need to change.

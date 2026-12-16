@@ -237,16 +237,34 @@ class ProxyAndPasteTests(unittest.TestCase):
                 if v is not None:
                     os.environ[k] = v
 
-    def test_title_error_is_helpful_and_blank_description_has_no_leading_blank_line(self):
+    def test_title_error_is_helpful_for_unknown_field(self):
         settings = copy.deepcopy(config.DEFAULTS)
-        settings["description"]["footer"] = "Links\nhttps://example.com"
+        settings["channel"]["title_template"] = "{prefix} {nonsense}"
         with self.assertRaises(ValueError) as ctx:
-            texts.build_texts({"event": "", "date": ""}, settings, None)
+            texts.build_texts({"event": "E"}, settings, None)
         self.assertIn("title_template", str(ctx.exception))
-        settings["channel"]["title_template"] = "{prefix}"
-        _, description, _ = texts.build_texts({"event": "", "date": "", "genre_intro": "", "venue": "",
-                                               "district": "", "city": "", "event_url": "", "genre": ""}, settings, None)
+
+    def test_partial_information_keeps_what_is_known(self):
+        settings = copy.deepcopy(config.DEFAULTS)
+        settings["channel"]["title_prefix"] = "My DJ Mix"
+        settings["description"]["footer"] = "Links\nhttps://example.com"
+        mix = {"event": "Black Decadance", "date": "2026-08-29", "venue": "DecaBar Super", "district": "",
+               "city": "", "genre": "", "genre_intro": "", "event_url": ""}
+        title, description, tags = texts.build_texts(mix, settings, None)
+        self.assertEqual(title, "My DJ Mix (2026.08.29) @ Black Decadance")
+        self.assertEqual(description, "A mix from Black Decadance.\n\nRecorded: August 29, 2026 @ DecaBar Super\n\nLinks\nhttps://example.com\n")
+        self.assertNotIn("mix", tags)
+        # nothing known at all: the title is just the prefix, no leading blank line
+        title, description, _ = texts.build_texts({k: "" for k in mix}, settings, None)
+        self.assertEqual(title, "My DJ Mix")
         self.assertTrue(description.startswith("Links"))
+
+    def test_tidy(self):
+        self.assertEqual(texts.tidy("Show (2026.08.29) -  @ Venue, "), "Show (2026.08.29) @ Venue")
+        self.assertEqual(texts.tidy("Techno @ , Tokyo"), "Techno, Tokyo")
+        self.assertEqual(texts.tidy("A mix from X - ."), "A mix from X.")
+        self.assertEqual(texts.tidy("Mix () - Z"), "Mix - Z")
+
 
 
 if __name__ == "__main__":

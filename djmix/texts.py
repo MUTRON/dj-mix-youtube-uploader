@@ -78,6 +78,7 @@ def fields(mix: dict, settings: dict, tracks: list[Track] | None) -> dict:
     values = {k: str(v) for k, v in mix.items() if isinstance(v, (str, int, float))}
     values["prefix"] = settings["channel"]["title_prefix"]
     values["city"] = str(mix.get("city", ""))
+    values.update(year="", date_dotted="", date_long="")
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         y, m, d = date.split("-")
         values.update(year=y, date_dotted=f"{y}.{m}.{d}", date_long=f"{MONTHS[int(m) - 1]} {int(d):02d}, {y}")
@@ -97,21 +98,39 @@ def render(template: str, values: dict) -> str:
         raise ValueError(f"template uses {{{e.args[0]}}}, which is not set in mix.toml (or is not a known field)") from None
 
 
+def tidy(line: str) -> str:
+    """Remove the traces an empty field leaves in a line: empty brackets, a dangling " - ", "@", or ",".
+    Example: "Show (2026.08.29) -  @ Venue, " -> "Show (2026.08.29) @ Venue"."""
+    line = re.sub(r"\s*[\(\[][\s,.\-@:]*[\)\]]", "", line)       # empty ( ) or [ ]
+    line = re.sub(r"\s+-\s+(?=[@,.])", " ", line)                  # " - @", " - ,", " - ."
+    line = re.sub(r"\s*@\s*(?=[,.]|$)", "", line)                  # "@ ," or a trailing "@"
+    line = re.sub(r"\s*,\s*(?=[,.])", "", line)                    # ", ," or ", ."
+    line = re.sub(r"\s+(?=[.,])", "", line)                         # a space before "." or ","
+    line = re.sub(r"[,\s]+$", "", line.rstrip())                    # trailing comma
+    line = re.sub(r"\s+-$", "", line)                               # trailing " -"
+    return re.sub(r"[ \t]{2,}", " ", line).strip()
+
+
+def _names(line: str) -> list[str]:
+    return [n for _, n, _, _ in string.Formatter().parse(line) if n]
+
+
 def render_description(template: str, values: dict) -> str:
-    """Render the description. A line whose placeholder is empty (for example no event_url, no tracklist) is left out,
-    and a separator line left with nothing after it is removed, so no empty labels remain."""
-    kept = []
+    """Render the description. A line whose placeholders are all empty is left out. A line with some empty
+    placeholders keeps the known parts and is tidied (see `tidy`). A separator line left with nothing after it is removed."""
+    lines = []
     for line in template.splitlines():
-        names = [n for _, n, _, _ in string.Formatter().parse(line) if n]
-        if any(n in values and not str(values[n]).strip() for n in names):
+        names = _names(line)
+        empty = [n for n in names if n in values and not str(values[n]).strip()]
+        if names and len(empty) == len(names):
             continue
-        kept.append(line)
-    text = render("\n".join(kept), values)
-    text = re.sub(r"\n{3,}", "\n\n", text).strip("\n")
-    lines = text.split("\n")
-    while lines and (not lines[-1].strip() or set(lines[-1].strip()) <= {"-"}):
-        lines.pop()
-    return "\n".join(lines)
+        text = render(line, values)
+        lines.append(tidy(text) if empty else text)
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
+    out = text.split("\n")
+    while out and (not out[-1].strip() or set(out[-1].strip()) <= {"-"}):
+        out.pop()
+    return "\n".join(out)
 
 
 def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[str, str, list[str]]:
@@ -122,7 +141,7 @@ def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[
         tracks = [t for i, t in enumerate(tracks, 1) if i not in drop]
     values = fields(mix, settings, tracks)
     try:
-        title = render(settings["channel"]["title_template"], values).strip()
+        title = tidy(render(settings["channel"]["title_template"], values))
     except ValueError as e:
         raise ValueError(f"{e}. The title needs it: set it in mix.toml (a date is written date = \"YYYY-MM-DD\"), "
                          "or change channel.title_template in config.toml (for example to \"{prefix}\").") from None
@@ -132,6 +151,8 @@ def build_texts(mix: dict, settings: dict, tracks: list[Track] | None) -> tuple[
         description = (description + "\n" if description.strip() else "") + footer + "\n"
     tags = []
     for template in settings["tags"]["template"] + list(mix.get("extra_tags", [])):
+        if any(n in values and not str(values[n]).strip() for n in _names(template)):
+            continue  # a tag that needs a field left empty is skipped
         try:
             tag = render(template, values).strip()
         except ValueError:

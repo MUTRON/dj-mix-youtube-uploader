@@ -75,7 +75,7 @@ def manual_finish(settings: dict, redirected_url: str) -> None:
 
 
 def _behind_proxy() -> bool:
-    keys = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")
+    keys = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "DJMIX_FORCE_REQUESTS")  # the last one: for testing
     return any(os.environ.get(k) for k in keys)
 
 
