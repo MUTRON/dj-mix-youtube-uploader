@@ -30,7 +30,7 @@ If you use it, **send me your mix!** I'd love to hear it. (Yes, this is a shamel
 | Texts + video | `python3 -m djmix package <mix folder>` | title, description, tags, and a 1280x720 video with a still image; the video's audio is measured too |
 | Upload | `python3 -m djmix upload <mix folder>` | checks the rules, refuses duplicates, uploads as private, re-reads the privacy status |
 | All three | `python3 -m djmix run <mix folder>` | add `--dry-run` to do every check without uploading |
-| Shorts | `python3 -m djmix shorts <mix folder> --ranges 23:11-23:51` | vertical 1080x1920 videos (cover + waveform) cut from the finished mp3. Not uploaded. See [docs/shorts.md](docs/shorts.md) |
+| Shorts | `python3 -m djmix shorts <mix folder> --ranges 23:11-23:51` | vertical 1080x1920 videos (cover + waveform) cut from the finished mp3. Not uploaded. See [docs/shorts.md](docs/shorts.md) for the five looks |
 
 Why `-14 LUFS`: YouTube turns louder audio down to roughly that level and does not turn quiet audio up. YouTube does not
 publish the number; it is widely observed by mastering engineers. Change `target_lufs` if you want something louder.

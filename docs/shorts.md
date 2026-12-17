@@ -13,6 +13,10 @@ Nothing is uploaded. Upload shorts yourself, as private, and check them first.
 | `--color` | waveform colour like `0xc266ff` (default: `[shorts] color` in `config.toml`, else white) |
 | `--gain-db` | lower the volume when a short's true peak is over the limit, e.g. `-1.3` |
 
+![The five looks, left to right: look 1 to look 5. Sample cover and sample audio made for this page.](images/shorts-looks.jpg)
+
+Left to right: look 1 to look 5 (a made-up cover and a test tone, waveform colour `0xffe14d`).
+
 Looks: 1 whole cover + big waveform, 2 close-up crop + band (needs `zoom_crop = "width:height:x:y"` in `mix.toml`),
 3 bars, 4 thin line, 5 side bars. Looks 3-5 are placed for a cover with the subject in the middle and a logo at the
 bottom; for another layout check a still frame first, or stay with look 1.
