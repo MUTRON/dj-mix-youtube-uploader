@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from djmix import audio, config, ffmpeg, texts, video
+from djmix import audio, config, ffmpeg, shorts, texts, video
 
 # Built-in defaults only: never read the real ~/.config/djmix/config.toml.
 SETTINGS = copy.deepcopy(config.DEFAULTS)
@@ -60,6 +60,23 @@ class TextTests(unittest.TestCase):
     def test_seconds(self):
         self.assertEqual(audio.seconds("1:13:00"), 4380)
         self.assertEqual(audio.seconds("3:25"), 205)
+
+
+class ShortsTests(unittest.TestCase):
+    def test_parse_ranges(self):
+        self.assertEqual(shorts.parse_ranges(["0:10-0:40"], 100), [(10.0, 30.0, "0:10-0:40")])
+        with self.assertRaises(ValueError):
+            shorts.parse_ranges(["0:10-0:05"], 100)      # ends before it starts
+        with self.assertRaises(ValueError):
+            shorts.parse_ranges(["0:10-3:20"], 1000)     # longer than 180 s
+        with self.assertRaises(ValueError):
+            shorts.parse_ranges(["0:10-2:00"], 60)       # past the end of the audio
+
+    def test_look_2_needs_zoom_crop(self):
+        with self.assertRaises(ValueError):
+            shorts.build_graph(2, "0xffffff", 30, 0.0, None)
+        for kind in (1, 3, 4, 5):
+            self.assertIn("[v]", shorts.build_graph(kind, "0xffffff", 30, 0.0, None))
 
 
 def _have_ffmpeg():
