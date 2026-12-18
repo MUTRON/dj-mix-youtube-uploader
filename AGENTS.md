@@ -108,3 +108,11 @@ Ask for the recording, start and end times, fades, cover image, tracklist, event
 Run `build` and `package`, then `python3 -m djmix upload <folder> --dry-run`, show the title and description, and run
 `upload` (without `--dry-run`) only after the person agrees. (`run` does all three in one go but rebuilds the video each time.)
 After uploading, remind them: the video is private; they check it and publish in YouTube Studio.
+
+## 6. Shorts (optional)
+
+Only if the person asks for vertical shorts. Needs the finished mp3 from `build` and `image` in `mix.toml`.
+Ask which parts to cut (times in the finished mp3, at most 180 s each) and the waveform colour, then run
+`python3 -m djmix shorts <folder> --ranges 23:11-23:51 --types 1` (see `docs/shorts.md`). Look 2 needs `zoom_crop` in `mix.toml`.
+If a short reports a true peak over the limit, rerun with `--gain-db -1.3` (move the old file first; existing files are never overwritten).
+Shorts are never uploaded by this tool: the person uploads them, as private, and checks them first.
