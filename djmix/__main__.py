@@ -1,4 +1,4 @@
-"""Command line: python -m djmix {build,package,upload,run,auth} <mix folder>"""
+"""Command line: python -m djmix {build,package,upload,run,shorts,auth} <mix folder>"""
 from __future__ import annotations
 
 import argparse
@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import audio, config, ffmpeg, texts, video, youtube
+from . import audio, config, ffmpeg, shorts, texts, video, youtube
 
 
 def load_tracks(folder: Path, mix: dict):
@@ -77,6 +77,13 @@ def cmd_run(folder, mix, settings, args):
     cmd_upload(folder, mix, settings, args)
 
 
+def cmd_shorts(folder, mix, settings, args):
+    if not args.ranges:
+        sys.exit("error: give the parts to cut, e.g. --ranges 23:11-23:51 27:02-27:47 (times in the finished mp3)")
+    kinds = [int(x) for x in args.types.split(",")]
+    shorts.build(folder, mix, settings, args.ranges, kinds, args.color, args.gain_db)
+
+
 def cmd_auth(_folder, _mix, settings, args):
     if args.manual:  # step 1: print the address to open on any device
         print("Open this address on any device, sign in and press Allow:\n")
@@ -96,13 +103,17 @@ def cmd_auth(_folder, _mix, settings, args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="djmix", description=__doc__)
-    ap.add_argument("command", choices=["build", "package", "upload", "run", "auth"])
+    ap.add_argument("command", choices=["build", "package", "upload", "run", "shorts", "auth"])
     ap.add_argument("folder", nargs="?", type=Path, default=Path("."))
     ap.add_argument("--config", type=Path, help="config.toml (default: ./config.toml, then ~/.config/djmix/config.toml)")
     ap.add_argument("--dry-run", action="store_true", help="upload / run: do every check, but do not upload")
     ap.add_argument("--manual", action="store_true", help="auth: sign in without a browser on this machine (step 1: print the address)")
     ap.add_argument("--code", help="auth: step 2 of --manual; the address the browser ended on")
     ap.add_argument("--text-only", action="store_true", help="package: write the texts only, no video")
+    ap.add_argument("--ranges", nargs="+", help="shorts: parts of the finished mp3, e.g. 23:11-23:51 (max 180 s each)")
+    ap.add_argument("--types", default="1", help="shorts: looks 1-5, comma separated, assigned to the ranges in order (e.g. 1,3,4)")
+    ap.add_argument("--color", help="shorts: waveform colour, e.g. 0xc266ff (default: [shorts] color in config.toml)")
+    ap.add_argument("--gain-db", type=float, default=0.0, help="shorts: lower the volume if the true peak is over the limit (e.g. -1.3)")
     args = ap.parse_args(argv)
     settings = config.load_settings(args.config)
     try:
@@ -110,7 +121,7 @@ def main(argv=None):
             return cmd_auth(None, None, settings, args)
         folder = args.folder.resolve()
         mix = config.load_mix(folder, settings)
-        {"build": cmd_build, "package": cmd_package, "upload": cmd_upload, "run": cmd_run}[args.command](
+        {"build": cmd_build, "package": cmd_package, "upload": cmd_upload, "run": cmd_run, "shorts": cmd_shorts}[args.command](
             folder, mix, settings, args)
     except (ValueError, FileNotFoundError, ffmpeg.ToolError) as e:
         sys.exit(f"error: {e}")
